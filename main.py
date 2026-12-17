@@ -1,10 +1,10 @@
 import random
-def generate_pos(difficulty):
+def generate_pos(d):
     positions=[]
-    for i in range(difficulty):
-        c=random.randint(1,difficulty)
+    for i in range(d):
+        c=random.randint(1,d)
         while c in positions:
-            c=random.randint(1,difficulty)
+            c=random.randint(1,d)
         positions.append(c)
     return positions
 

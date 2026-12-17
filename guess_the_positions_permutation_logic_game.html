@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guess the Positions — Permutation Logic Game</title>
+  <style>
+    /* ==========================================================================
+       1. Base Variables & Paper-and-Ink Indie Aesthetic
+       ========================================================================== */
+    :root {
+      --bg-paper: #f6f4ef;
+      --bg-card: #ffffff;
+      --bg-muted: #edeae2;
+      --ink-main: #222222;
+      --ink-soft: #555555;
+      --border-dark: #2b2b2b;
+      --border-light: #cfc9bc;
+      --accent-blue: #26547c;
+      --accent-amber: #f4a261;
+      --accent-green: #2a7b5c;
+      --accent-green-bg: #e7f4ee;
+      --accent-red: #b83a3a;
+      --shadow-hard: 3px 3px 0px #2b2b2b;
+      --shadow-small: 2px 2px 0px #2b2b2b;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 16px 48px;
+      background-color: var(--bg-paper);
+      color: var(--ink-main);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    /* ==========================================================================
+       2. Header & Collapsible Rules Note
+       ========================================================================== */
+    header {
+      border-bottom: 2px solid var(--border-dark);
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.65rem;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      margin: 4px 0 0;
+      color: var(--ink-soft);
+      font-size: 0.92rem;
+    }
+
+    .badge-tag {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      background: var(--bg-muted);
+      border: 1px solid var(--border-dark);
+      padding: 4px 8px;
+      border-radius: 4px;
+    }
+
+    details.rules-box {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-dark);
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-small);
+    }
+
+    details.rules-box summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.95rem;
+      user-select: none;
+    }
+
+    details.rules-box .rules-content {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border-light);
+      font-size: 0.9rem;
+      color: var(--ink-soft);
+    }
+
+    details.rules-box ul {
+      margin: 6px 0 0;
+      padding-left: 20px;
+    }
+
+    details.rules-box li {
+      margin-bottom: 4px;
+    }
+
+    /* ==========================================================================
+       3. Cards, Controls & Status Banner
+       ========================================================================== */
+    .card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-dark);
+      border-radius: 6px;
+      padding: 18px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-hard);
+    }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .size-selector {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .size-selector label {
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+
+    select, button {
+      font-family: inherit;
+      font-size: 0.9rem;
+      border: 1.5px solid var(--border-dark);
+      border-radius: 4px;
+      padding: 7px 12px;
+      background: var(--bg-card);
+      color: var(--ink-main);
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+
+    button {
+      font-weight: 600;
+      box-shadow: var(--shadow-small);
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--bg-muted);
+      transform: translate(-1px, -1px);
+    }
+
+    button:active:not(:disabled) {
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0px var(--border-dark);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    button.btn-primary {
+      background: var(--accent-blue);
+      color: #ffffff;
+    }
+
+    button.btn-primary:hover:not(:disabled) {
+      background: #1d4261;
+    }
+
+    /* Stats row */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      background: var(--bg-paper);
+      border: 1px solid var(--border-dark);
+      border-radius: 4px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-soft);
+      display: block;
+    }
+
+    .stat-value {
+      font-family: var(--font-mono);
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-top: 2px;
+      display: block;
+    }
+
+    /* Feedback Banner */
+    .feedback-banner {
+      background: var(--bg-muted);
+      border: 1.5px solid var(--border-dark);
+      border-radius: 4px;
+      padding: 12px 14px;
+      margin-bottom: 18px;
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    .feedback-banner.win {
+      background: var(--accent-green-bg);
+      border-color: var(--accent-green);
+      color: var(--accent-green);
+    }
+
+    /* ==========================================================================
+       4. Tactile Number Tiles Board
+       ========================================================================== */
+    .board-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 0.88rem;
+      color: var(--ink-soft);
+    }
+
+    .tiles-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .tile {
+      background: #fffdf9;
+      border: 2px solid var(--border-dark);
+      border-radius: 6px;
+      padding: 14px 6px;
+      text-align: center;
+      box-shadow: var(--shadow-hard);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    .tile:hover:not(:disabled) {
+      background: #f5efe2;
+    }
+
+    .tile .pos-index {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-soft);
+      margin-bottom: 4px;
+    }
+
+    .tile .tile-number {
+      font-family: var(--font-mono);
+      font-size: 1.55rem;
+      font-weight: 700;
+    }
+
+    /* Selected first tile for swap */
+    .tile.selected {
+      background: var(--accent-amber);
+      color: #1a1a1a;
+      transform: translate(-1px, -2px);
+    }
+
+    .tile.selected .pos-index {
+      color: #2b2b2b;
+      font-weight: 600;
+    }
+
+    /* Solved state */
+    .tile.solved {
+      background: var(--accent-green-bg);
+      border-color: var(--accent-green);
+      color: var(--accent-green);
+    }
+
+    /* Victory box */
+    .victory-panel {
+      display: none;
+      margin-top: 16px;
+      padding: 14px 16px;
+      background: var(--accent-green-bg);
+      border: 1.5px solid var(--accent-green);
+      border-radius: 6px;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .victory-panel.visible {
+      display: flex;
+    }
+
+    .victory-panel h3 {
+      margin: 0 0 4px;
+      color: var(--accent-green);
+      font-size: 1.05rem;
+    }
+
+    .victory-panel p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--ink-main);
+    }
+
+    /* ==========================================================================
+       5. Move Log Table & Footer
+       ========================================================================== */
+    .log-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .log-header h2 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .table-wrapper {
+      max-height: 250px;
+      overflow-y: auto;
+      border: 1px solid var(--border-dark);
+      border-radius: 4px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      text-align: left;
+    }
+
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    th {
+      background: var(--bg-muted);
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+      border-bottom: 1.5px solid var(--border-dark);
+    }
+
+    td.mono {
+      font-family: var(--font-mono);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--ink-soft);
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-light);
+    }
+
+    footer a {
+      color: var(--accent-blue);
+      text-decoration: underline;
+    }
+
+    @media (max-width: 520px) {
+      .stats-row {
+        grid-template-columns: 1fr;
+      }
+      .tile {
+        padding: 10px 4px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- Header -->
+    <header>
+      <div>
+        <h1>Guess the Positions</h1>
+        <p>Deduce the hidden permutation by swapping two numbers at a time.</p>
+      </div>
+      <span class="badge-tag">Python CLI → Web Port</span>
+    </header>
+
+    <!-- Collapsible Rules Note -->
+    <details class="rules-box">
+      <summary>How to Play &amp; Game Rules</summary>
+      <div class="rules-content">
+        <ul>
+          <li>A secret target arrangement of numbers <code>1</code> through <code>N</code> is generated randomly.</li>
+          <li>Your list starts in sorted order: <code>[1, 2, ..., N]</code>.</li>
+          <li>Click any <strong>two tiles</strong> (or press keys <code>1</code>–<code>9</code>) to swap their positions.</li>
+          <li>After each swap, the game tells you how many numbers are in their <strong>exact right position</strong>—without revealing which ones.</li>
+          <li>Match all <code>N</code> positions in as few swaps as possible!</li>
+        </ul>
+      </div>
+    </details>
+
+    <!-- Main Game Card -->
+    <main class="card">
+      <!-- Top Controls -->
+      <div class="controls-bar">
+        <div class="size-selector">
+          <label for="grid-size">Positions (N):</label>
+          <select id="grid-size">
+            <option value="3">3 (Quick)</option>
+            <option value="4" selected>4 (Classic)</option>
+            <option value="5">5 (Medium)</option>
+            <option value="6">6 (Challenging)</option>
+            <option value="7">7 (Hard)</option>
+            <option value="8">8 (Expert)</option>
+            <option value="9">9 (Master)</option>
+          </select>
+        </div>
+
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" id="btn-undo" disabled>Undo Last Swap</button>
+          <button type="button" id="btn-new-game" class="btn-primary">New Game</button>
+        </div>
+      </div>
+
+      <hr style="border: 0; border-top: 1px solid var(--border-light); margin: 16px 0;" />
+
+      <!-- Score & Progress Stats -->
+      <div class="stats-row">
+        <div class="stat-box">
+          <span class="stat-label">Right Place</span>
+          <span class="stat-value" id="stat-correct">0 / 4</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Moves Taken</span>
+          <span class="stat-value" id="stat-moves">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Best Score (N=<span id="stat-best-size">4</span>)</span>
+          <span class="stat-value" id="stat-best">—</span>
+        </div>
+      </div>
+
+      <!-- CLI-style Feedback Banner -->
+      <div class="feedback-banner" id="feedback-banner">
+        *** 0 ELEMENTS AT RIGHT PLACE ***
+      </div>
+
+      <!-- Interactive Array Board -->
+      <div class="board-header">
+        <span><strong>Current State:</strong> Click two numbers to swap</span>
+        <span id="selection-status">Waiting for 1st number...</span>
+      </div>
+
+      <div class="tiles-grid" id="tiles-grid">
+        <!-- Number tiles rendered here by JavaScript -->
+      </div>
+
+      <!-- Victory Box -->
+      <div class="victory-panel" id="victory-panel">
+        <div>
+          <h3>****** WE HAVE A WINNER ******</h3>
+          <p id="victory-details">Congratulations! You solved it.</p>
+        </div>
+        <button type="button" id="btn-play-again" class="btn-primary">Play Again</button>
+      </div>
+    </main>
+
+    <!-- Compact Move Log Table -->
+    <section class="card">
+      <div class="log-header">
+        <h2>Move Log</h2>
+        <span style="font-size: 0.82rem; color: var(--ink-soft);" id="log-summary">0 swaps recorded</span>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Move #</th>
+              <th>Swap Made</th>
+              <th>Resulting Array</th>
+              <th>Right Place</th>
+            </tr>
+          </thead>
+          <tbody id="move-log-body">
+            <!-- Move rows rendered here -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Clean Footer -->
+    <footer>
+      Built as an interactive web port of my Python CLI logic game &middot;
+      <a href="https://github.com" target="_blank" rel="noopener noreferrer">View Source Code on GitHub</a>
+    </footer>
+  </div>
+
+  <script>
+    // =========================================================================
+    // Game State
+    // =========================================================================
+    let numPositions = 4;
+    let targetPositions = []; // Hidden permutation L (from Python generate_pos)
+    let userList = [];        // Player's current list [1, 2, ..., N]
+    let selectedValue = null; // First number clicked for a swap
+    let movesCount = 0;
+    let gameWon = false;
+    let moveHistory = [];     // Stores each step for Move Log and Undo
+
+    // =========================================================================
+    // DOM References
+    // =========================================================================
+    const gridSizeSelect = document.getElementById("grid-size");
+    const btnUndo = document.getElementById("btn-undo");
+    const btnNewGame = document.getElementById("btn-new-game");
+    const btnPlayAgain = document.getElementById("btn-play-again");
+    const statCorrect = document.getElementById("stat-correct");
+    const statMoves = document.getElementById("stat-moves");
+    const statBestSize = document.getElementById("stat-best-size");
+    const statBest = document.getElementById("stat-best");
+    const feedbackBanner = document.getElementById("feedback-banner");
+    const selectionStatus = document.getElementById("selection-status");
+    const tilesGrid = document.getElementById("tiles-grid");
+    const victoryPanel = document.getElementById("victory-panel");
+    const victoryDetails = document.getElementById("victory-details");
+    const moveLogBody = document.getElementById("move-log-body");
+    const logSummary = document.getElementById("log-summary");
+
+    // =========================================================================
+    // Core Game Logic (Ported from Python CLI)
+    // =========================================================================
+
+    /**
+     * Generates a random permutation of [1..d], equivalent to Python's generate_pos(d).
+     * Ensures the puzzle does not start already solved.
+     */
+    function generatePositions(d) {
+      const positions = [];
+      for (let i = 0; i < d; i++) {
+        let candidate = Math.floor(Math.random() * d) + 1;
+        while (positions.includes(candidate)) {
+          candidate = Math.floor(Math.random() * d) + 1;
+        }
+        positions.push(candidate);
+      }
+
+      // Avoid starting with all elements already in their exact target spots
+      const sorted = Array.from({ length: d }, (_, idx) => idx + 1);
+      if (countRightPlace(sorted, positions) === d) {
+        return generatePositions(d);
+      }
+      return positions;
+    }
+
+    /**
+     * Counts how many elements match the target at the exact same index.
+     */
+    function countRightPlace(currentArr, secretArr) {
+      let count = 0;
+      for (let i = 0; i < currentArr.length; i++) {
+        if (currentArr[i] === secretArr[i]) {
+          count++;
+        }
+      }
+      return count;
+    }
+
+    /**
+     * Calculates theoretical minimum swaps required using cycle decomposition.
+     * Minimum swaps = N - number of disjoint permutation cycles.
+     */
+    function getMinimumSwaps(secretArr) {
+      const n = secretArr.length;
+      const visited = new Array(n).fill(false);
+      let cycles = 0;
+
+      for (let i = 0; i < n; i++) {
+        if (visited[i]) continue;
+        cycles++;
+        let curr = i;
+        while (!visited[curr]) {
+          visited[curr] = true;
+          curr = secretArr[curr] - 1;
+        }
+      }
+      return n - cycles;
+    }
+
+    // =========================================================================
+    // LocalStorage Helpers for Best Score
+    // =========================================================================
+    function loadBestScore(size) {
+      const saved = localStorage.getItem("gtp_best_" + size);
+      return saved ? parseInt(saved, 10) : null;
+    }
+
+    function updateBestScore(size, score) {
+      const currentBest = loadBestScore(size);
+      if (currentBest === null || score < currentBest) {
+        localStorage.setItem("gtp_best_" + size, String(score));
+        return true;
+      }
+      return false;
+    }
+
+    // =========================================================================
+    // Game Flow Functions
+    // =========================================================================
+    function startNewGame() {
+      numPositions = parseInt(gridSizeSelect.value, 10);
+      targetPositions = generatePositions(numPositions);
+      userList = Array.from({ length: numPositions }, (_, idx) => idx + 1);
+      selectedValue = null;
+      movesCount = 0;
+      gameWon = false;
+
+      const initialCorrect = countRightPlace(userList, targetPositions);
+      moveHistory = [
+        {
+          move: 0,
+          swapText: "Start",
+          arrayState: [...userList],
+          rightCount: initialCorrect
+        }
+      ];
+
+      victoryPanel.classList.remove("visible");
+      renderGame();
+    }
+
+    function handleTileClick(numberValue) {
+      if (gameWon) return;
+
+      // Clicking the same tile again unselects it
+      if (selectedValue === numberValue) {
+        selectedValue = null;
+        renderGame();
+        return;
+      }
+
+      // First tile selected
+      if (selectedValue === null) {
+        selectedValue = numberValue;
+        renderGame();
+        return;
+      }
+
+      // Second tile selected -> Swap the two elements in userList
+      const n1 = selectedValue;
+      const n2 = numberValue;
+      const idx1 = userList.indexOf(n1);
+      const idx2 = userList.indexOf(n2);
+
+      [userList[idx1], userList[idx2]] = [userList[idx2], userList[idx1]];
+
+      movesCount++;
+      selectedValue = null;
+
+      const correctCount = countRightPlace(userList, targetPositions);
+      moveHistory.push({
+        move: movesCount,
+        swapText: `${n1} <-> ${n2}`,
+        arrayState: [...userList],
+        rightCount: correctCount
+      });
+
+      // Check win condition
+      if (correctCount === numPositions) {
+        gameWon = true;
+        const isNewRecord = updateBestScore(numPositions, movesCount);
+        const minSwaps = getMinimumSwaps(targetPositions);
+        victoryDetails.textContent =
+          `Solved in ${movesCount} move${movesCount === 1 ? "" : "s"} ` +
+          `(minimum possible swaps: ${minSwaps}).` +
+          (isNewRecord ? " New best score!" : "");
+        victoryPanel.classList.add("visible");
+      }
+
+      renderGame();
+    }
+
+    function undoLastSwap() {
+      if (gameWon || moveHistory.length <= 1) return;
+
+      moveHistory.pop();
+      const previousStep = moveHistory[moveHistory.length - 1];
+      userList = [...previousStep.arrayState];
+      movesCount = previousStep.move;
+      selectedValue = null;
+
+      renderGame();
+    }
+
+    // =========================================================================
+    // UI Rendering
+    // =========================================================================
+    function renderGame() {
+      const correctCount = countRightPlace(userList, targetPositions);
+
+      // Update stats
+      statCorrect.textContent = `${correctCount} / ${numPositions}`;
+      statMoves.textContent = movesCount;
+      statBestSize.textContent = numPositions;
+
+      const bestScore = loadBestScore(numPositions);
+      statBest.textContent = bestScore !== null ? bestScore : "—";
+
+      // Update CLI-inspired feedback banner
+      if (gameWon) {
+        feedbackBanner.textContent = `*** ALL ${numPositions} ELEMENTS AT RIGHT PLACE ***`;
+        feedbackBanner.classList.add("win");
+      } else {
+        const label = correctCount === 1 ? "ELEMENT" : "ELEMENTS";
+        feedbackBanner.textContent = `*** ${correctCount} ${label} AT RIGHT PLACE ***`;
+        feedbackBanner.classList.remove("win");
+      }
+
+      // Update selection helper text
+      if (gameWon) {
+        selectionStatus.textContent = "Puzzle solved!";
+      } else if (selectedValue === null) {
+        selectionStatus.textContent = "Waiting for 1st number...";
+      } else {
+        selectionStatus.textContent = `Selected [${selectedValue}] — pick 2nd number to swap`;
+      }
+
+      // Enable/disable Undo button
+      btnUndo.disabled = gameWon || moveHistory.length <= 1;
+
+      // Render tiles
+      tilesGrid.innerHTML = "";
+      userList.forEach((num, idx) => {
+        const tileBtn = document.createElement("button");
+        tileBtn.type = "button";
+        tileBtn.className = "tile";
+        tileBtn.disabled = gameWon;
+
+        if (gameWon) {
+          tileBtn.classList.add("solved");
+        } else if (selectedValue === num) {
+          tileBtn.classList.add("selected");
+        }
+
+        tileBtn.innerHTML = `
+          <span class="pos-index">pos ${idx + 1}</span>
+          <span class="tile-number">${num}</span>
+        `;
+
+        tileBtn.addEventListener("click", () => handleTileClick(num));
+        tilesGrid.appendChild(tileBtn);
+      });
+
+      // Render Move Log Table (most recent move at the top)
+      logSummary.textContent = `${movesCount} swap${movesCount === 1 ? "" : "s"} recorded`;
+      moveLogBody.innerHTML = "";
+
+      const reversedHistory = [...moveHistory].reverse();
+      reversedHistory.forEach((entry) => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td class="mono">${entry.move === 0 ? "—" : "#" + entry.move}</td>
+          <td class="mono">${entry.swapText}</td>
+          <td class="mono">[${entry.arrayState.join(", ")}]</td>
+          <td class="mono">${entry.rightCount} / ${numPositions}</td>
+        `;
+        moveLogBody.appendChild(row);
+      });
+    }
+
+    // =========================================================================
+    // Event Listeners
+    // =========================================================================
+    gridSizeSelect.addEventListener("change", startNewGame);
+    btnNewGame.addEventListener("click", startNewGame);
+    btnPlayAgain.addEventListener("click", startNewGame);
+    btnUndo.addEventListener("click", undoLastSwap);
+
+    // Keyboard support: press keys 1-9 to select matching numbers
+    document.addEventListener("keydown", (event) => {
+      if (event.target.tagName === "SELECT" || event.target.tagName === "INPUT") return;
+
+      if (event.key === "Escape" && selectedValue !== null) {
+        selectedValue = null;
+        renderGame();
+        return;
+      }
+
+      const pressedNum = parseInt(event.key, 10);
+      if (!isNaN(pressedNum) && pressedNum >= 1 && pressedNum <= numPositions) {
+        handleTileClick(pressedNum);
+      }
+    });
+
+    // Start initial game on page load
+    startNewGame();
+  </script>
+</body>
+</html>
